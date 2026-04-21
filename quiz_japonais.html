@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quiz Japonais</title>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;600;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #1a1a2e; --paper: #f5f0e8; --red: #c0392b;
+    --gold: #c9a84c; --green: #27ae60; --muted: #8a8070;
+    --card: #fffdf7; --shadow: 0 8px 40px rgba(26,26,46,0.13);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--paper); color: var(--ink);
+    font-family: 'DM Sans', sans-serif; min-height: 100vh;
+    display: flex; flex-direction: column; align-items: center;
+    padding: 40px 20px 60px;
+    background-image:
+      radial-gradient(ellipse at 10% 20%, rgba(201,168,76,0.07) 0%, transparent 60%),
+      radial-gradient(ellipse at 90% 80%, rgba(192,57,43,0.05) 0%, transparent 60%);
+  }
+  header { text-align: center; margin-bottom: 48px; animation: fadeDown 0.6s ease both; }
+  .logo-ja { font-family: 'Shippori Mincho', serif; font-size: 52px; font-weight: 800; color: var(--red); letter-spacing: -2px; line-height: 1; }
+  .logo-fr { font-size: 13px; font-weight: 500; letter-spacing: 4px; text-transform: uppercase; color: var(--muted); margin-top: 4px; }
+  .divider { width: 60px; height: 2px; background: var(--gold); margin: 14px auto; }
+  .screen { width: 100%; max-width: 600px; }
+  .hidden { display: none !important; }
+  .screen.animate-in { animation: fadeUp 0.4s ease both; }
+
+  .home-card { background: var(--card); border-radius: 20px; padding: 48px 40px; box-shadow: var(--shadow); text-align: center; border: 1px solid rgba(201,168,76,0.2); }
+  .home-card h2 { font-family: 'Shippori Mincho', serif; font-size: 26px; margin-bottom: 10px; }
+  .home-card p { color: var(--muted); font-size: 14px; margin-bottom: 28px; line-height: 1.6; }
+  .section-label { font-size: 13px; font-weight: 600; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); margin-bottom: 12px; }
+  .count-options, .mode-options { display: flex; gap: 12px; justify-content: center; margin-bottom: 28px; flex-wrap: wrap; }
+  .count-btn { flex: 1; max-width: 120px; padding: 16px; border: 2px solid transparent; border-radius: 12px; background: var(--paper); font-family: 'DM Sans', sans-serif; font-size: 22px; font-weight: 600; color: var(--ink); cursor: pointer; transition: all 0.2s; }
+  .count-btn:hover { border-color: var(--gold); background: #fff; }
+  .count-btn.active { border-color: var(--red); background: #fff; color: var(--red); box-shadow: 0 4px 16px rgba(192,57,43,0.15); }
+  .mode-btn { padding: 11px 18px; border: 2px solid transparent; border-radius: 10px; background: var(--paper); font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 500; color: var(--ink); cursor: pointer; transition: all 0.2s; }
+  .mode-btn:hover { border-color: var(--gold); background: #fff; }
+  .mode-btn.active { border-color: var(--red); background: #fff; color: var(--red); box-shadow: 0 4px 16px rgba(192,57,43,0.12); }
+  .start-btn { display: inline-block; padding: 16px 48px; background: var(--red); color: #fff; border: none; border-radius: 50px; font-family: 'DM Sans', sans-serif; font-size: 16px; font-weight: 600; cursor: pointer; transition: all 0.2s; letter-spacing: 0.5px; box-shadow: 0 6px 20px rgba(192,57,43,0.3); }
+  .start-btn:hover { transform: translateY(-2px); box-shadow: 0 10px 28px rgba(192,57,43,0.35); }
+  .vocab-count-info { margin-top: 20px; font-size: 12px; color: var(--muted); }
+
+  .progress-bar-wrap { background: rgba(0,0,0,0.07); border-radius: 99px; height: 5px; margin-bottom: 28px; overflow: hidden; }
+  .progress-bar-fill { height: 100%; background: linear-gradient(90deg, var(--gold), var(--red)); border-radius: 99px; transition: width 0.5s cubic-bezier(.4,0,.2,1); }
+  .question-meta { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+  .q-counter { font-size: 12px; font-weight: 600; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); }
+  .score-chip { font-size: 13px; font-weight: 600; padding: 4px 14px; background: var(--ink); color: #fff; border-radius: 99px; }
+  .question-card { background: var(--card); border-radius: 20px; padding: 40px 36px 32px; box-shadow: var(--shadow); border: 1px solid rgba(201,168,76,0.2); margin-bottom: 20px; text-align: center; }
+  .section-badge { display: inline-block; font-family: 'Shippori Mincho', serif; font-size: 13px; padding: 3px 14px; background: rgba(201,168,76,0.15); border-radius: 99px; color: var(--gold); margin-bottom: 20px; letter-spacing: 1px; }
+  .type-badge { display: inline-block; font-size: 11px; padding: 2px 10px; border-radius: 99px; margin-left: 8px; font-weight: 600; letter-spacing: 1px; }
+  .type-badge.vocab { background: rgba(39,174,96,0.12); color: var(--green); }
+  .type-badge.kanji { background: rgba(192,57,43,0.1); color: var(--red); }
+  .french-word { font-size: 32px; font-weight: 600; line-height: 1.25; margin-bottom: 8px; color: var(--ink); }
+  .question-hint { font-size: 13px; color: var(--muted); margin-bottom: 20px; }
+  .kanji-hint { font-size: 12px; color: var(--muted); margin-bottom: 20px; background: rgba(201,168,76,0.08); border-radius: 8px; padding: 8px 14px; display: inline-block; }
+  .answer-input { width: 100%; padding: 18px 20px; font-family: 'Shippori Mincho', serif; font-size: 26px; text-align: center; border: 2px solid rgba(0,0,0,0.12); border-radius: 12px; background: var(--paper); color: var(--ink); outline: none; transition: border-color 0.2s, box-shadow 0.2s; letter-spacing: 2px; }
+  .answer-input:focus { border-color: var(--gold); box-shadow: 0 0 0 4px rgba(201,168,76,0.15); background: #fff; }
+  .answer-input.correct { border-color: var(--green); background: rgba(39,174,96,0.06); color: var(--green); }
+  .answer-input.wrong { border-color: var(--red); background: rgba(192,57,43,0.06); color: var(--red); }
+  .feedback-box { margin-top: 16px; padding: 14px 20px; border-radius: 12px; font-size: 15px; font-weight: 500; text-align: center; animation: fadeUp 0.3s ease both; }
+  .feedback-box.correct { background: rgba(39,174,96,0.1); color: var(--green); border: 1px solid rgba(39,174,96,0.25); }
+  .feedback-box.wrong { background: rgba(192,57,43,0.07); color: var(--red); border: 1px solid rgba(192,57,43,0.2); }
+  .answer-reveal { font-family: 'Shippori Mincho', serif; font-size: 22px; display: block; margin-top: 6px; }
+  .accepted-list { font-size: 12px; color: var(--muted); margin-top: 6px; }
+  .action-row { display: flex; gap: 12px; margin-top: 20px; }
+  .validate-btn, .next-btn, .skip-btn { flex: 1; padding: 15px; border: none; border-radius: 12px; font-family: 'DM Sans', sans-serif; font-size: 15px; font-weight: 600; cursor: pointer; transition: all 0.2s; }
+  .validate-btn { background: var(--ink); color: #fff; box-shadow: 0 4px 16px rgba(26,26,46,0.2); }
+  .validate-btn:hover:not(:disabled) { background: #2d2d4e; transform: translateY(-1px); }
+  .validate-btn:disabled { opacity: 0.4; cursor: default; }
+  .next-btn { background: var(--red); color: #fff; box-shadow: 0 4px 16px rgba(192,57,43,0.25); }
+  .next-btn:hover { transform: translateY(-1px); }
+  .skip-btn { background: transparent; color: var(--muted); border: 1px solid rgba(0,0,0,0.12); flex: 0 0 auto; padding: 15px 20px; }
+  .skip-btn:hover { background: rgba(0,0,0,0.04); }
+
+  .result-card { background: var(--card); border-radius: 20px; padding: 48px 36px; box-shadow: var(--shadow); border: 1px solid rgba(201,168,76,0.2); text-align: center; }
+  .result-kanji { font-family: 'Shippori Mincho', serif; font-size: 64px; line-height: 1; margin-bottom: 12px; }
+  .result-title { font-family: 'Shippori Mincho', serif; font-size: 26px; margin-bottom: 8px; }
+  .result-subtitle { color: var(--muted); font-size: 14px; margin-bottom: 32px; }
+  .score-display { font-size: 64px; font-weight: 700; color: var(--red); line-height: 1; font-family: 'Shippori Mincho', serif; }
+  .score-denom { font-size: 20px; color: var(--muted); margin-bottom: 32px; }
+  .score-bar-wrap { background: rgba(0,0,0,0.07); border-radius: 99px; height: 10px; margin: 0 auto 32px; max-width: 300px; overflow: hidden; }
+  .score-bar-fill { height: 100%; border-radius: 99px; transition: width 1.2s cubic-bezier(.4,0,.2,1); }
+  .errors-section { text-align: left; margin-top: 28px; border-top: 1px solid rgba(0,0,0,0.08); padding-top: 24px; }
+  .errors-title { font-size: 12px; font-weight: 600; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); margin-bottom: 14px; text-align: center; }
+  .error-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; border-radius: 10px; margin-bottom: 6px; background: rgba(192,57,43,0.05); border: 1px solid rgba(192,57,43,0.1); gap: 8px; }
+  .error-french { font-size: 13px; color: var(--muted); flex: 1; }
+  .error-jp { font-family: 'Shippori Mincho', serif; font-size: 18px; color: var(--ink); }
+  .error-tag { font-size: 10px; padding: 2px 7px; border-radius: 99px; font-weight: 600; }
+  .error-tag.vocab { background: rgba(39,174,96,0.12); color: var(--green); }
+  .error-tag.kanji { background: rgba(192,57,43,0.1); color: var(--red); }
+  .result-actions { display: flex; gap: 12px; margin-top: 28px; }
+  .replay-btn, .home-btn { flex: 1; padding: 15px; border: none; border-radius: 12px; font-family: 'DM Sans', sans-serif; font-size: 15px; font-weight: 600; cursor: pointer; transition: all 0.2s; }
+  .replay-btn { background: var(--red); color: #fff; box-shadow: 0 4px 16px rgba(192,57,43,0.25); }
+  .replay-btn:hover { transform: translateY(-1px); }
+  .home-btn { background: transparent; color: var(--ink); border: 1px solid rgba(0,0,0,0.15); }
+  .home-btn:hover { background: rgba(0,0,0,0.04); }
+
+  @keyframes fadeDown { from{opacity:0;transform:translateY(-20px)}to{opacity:1;transform:translateY(0)} }
+  @keyframes fadeUp   { from{opacity:0;transform:translateY(16px)} to{opacity:1;transform:translateY(0)} }
+  @keyframes shake { 0%,100%{transform:translateX(0)}20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)} }
+  .shake { animation: shake 0.4s ease; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo-ja">日本語</div>
+  <div class="divider"></div>
+  <div class="logo-fr">Quiz de Vocabulaire</div>
+</header>
+
+<!-- HOME -->
+<div class="screen" id="screen-home">
+  <div class="home-card">
+    <h2>Prêt à s'entraîner ?</h2>
+    <p>Tu vois la traduction française,<br>tu réponds en japonais — hiragana, katakana ou kanji acceptés.</p>
+    <div class="section-label">Nombre de questions</div>
+    <div class="count-options">
+      <button class="count-btn active" data-n="10">10</button>
+      <button class="count-btn" data-n="20">20</button>
+    </div>
+    <div class="section-label">Contenu</div>
+    <div class="mode-options">
+      <button class="mode-btn active" data-mode="vocab">📖 Vocabulaire</button>
+      <button class="mode-btn" data-mode="kanji">漢 Kanjis</button>
+      <button class="mode-btn" data-mode="both">📖＋漢 Les deux</button>
+    </div>
+    <button class="start-btn" id="start-btn">Commencer →</button>
+    <div class="vocab-count-info" id="pool-info">675 mots de vocabulaire</div>
+  </div>
+</div>
+
+<!-- QUIZ -->
+<div class="screen hidden" id="screen-quiz">
+  <div class="progress-bar-wrap">
+    <div class="progress-bar-fill" id="progress-fill" style="width:0%"></div>
+  </div>
+  <div class="question-meta">
+    <span class="q-counter" id="q-counter">Question 1 / 10</span>
+    <span class="score-chip" id="score-chip">✓ 0</span>
+  </div>
+  <div class="question-card">
+    <div>
+      <span class="section-badge" id="section-badge">あ</span>
+      <span class="type-badge" id="type-badge"></span>
+    </div>
+    <div class="french-word" id="french-word">—</div>
+    <div class="question-hint" id="question-hint">Écris la traduction en japonais</div>
+    <div class="kanji-hint hidden" id="kanji-hint"></div>
+    <input type="text" class="answer-input" id="answer-input" placeholder="…" autocomplete="off" autocorrect="off" spellcheck="false"/>
+    <div class="feedback-box hidden" id="feedback-box"></div>
+  </div>
+  <div class="action-row">
+    <button class="skip-btn" id="skip-btn">Passer</button>
+    <button class="validate-btn" id="validate-btn">Valider</button>
+    <button class="next-btn hidden" id="next-btn">Suivant →</button>
+  </div>
+</div>
+
+<!-- RESULTS -->
+<div class="screen hidden" id="screen-result">
+  <div class="result-card">
+    <div class="result-kanji" id="result-kanji">🎉</div>
+    <div class="result-title" id="result-title">Quiz terminé !</div>
+    <div class="result-subtitle" id="result-subtitle"></div>
+    <div class="score-display" id="score-display">0</div>
+    <div class="score-denom" id="score-denom">/ 10</div>
+    <div class="score-bar-wrap"><div class="score-bar-fill" id="score-bar-fill"></div></div>
+    <div class="errors-section" id="errors-section"></div>
+    <div class="result-actions">
+      <button class="home-btn" id="home-btn">← Accueil</button>
+      <button class="replay-btn" id="replay-btn">Rejouer →</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const VOCAB  = [{"j":"ああ","f":"Ah!","s":"あ"},{"j":"あう","f":"rencontrer, voir une personne","s":"あ"},{"j":"あおい","f":"bleu, vert","s":"あ"},{"j":"あかい","f":"rouge","s":"あ"},{"j":"あかるい","f":"clair","s":"あ"},{"j":"あき","f":"automne","s":"あ"},{"j":"あく","f":"s’ouvrir","s":"あ"},{"j":"あける","f":"ouvrir","s":"あ"},{"j":"あげる","f":"donner","s":"あ","ka":["下","カ","ゲ","した","しも","もと","さげる","くだる","おろす"]},{"j":"あさ","f":"matin","s":"あ"},{"j":"あさごはん","f":"petit-déjeuner","s":"あ"},{"j":"あさって","f":"après-demain","s":"あ"},{"j":"あし","f":"pied, jambe","s":"あ"},{"j":"あした","f":"demain","s":"あ"},{"j":"あそこ","f":"là-bas","s":"あ"},{"j":"あそぶ","f":"jouer","s":"あ"},{"j":"あたたかい","f":"chaud","s":"あ"},{"j":"あたま","f":"tête","s":"あ"},{"j":"あたらしい","f":"nouveau","s":"あ"},{"j":"あちら","f":"ce côté-là","s":"あ"},{"j":"あつい","f":"chaud","s":"あ"},{"j":"あつい","f":"épais, lourd","s":"あ"},{"j":"あと","f":"après","s":"あ","ka":["後","ゴ","コウ","のち","うしろ","来","ライ","タイ","くる","きたる","き","こ"]},{"j":"あなた","f":"toi,  tu,  ton","s":"あ"},{"j":"あに","f":"grand-frère","s":"あ"},{"j":"あね","f":"grande-soeur","s":"あ"},{"j":"あの","f":"ce","s":"あ"},{"j":"あの","f":"donc","s":"あ"},{"j":"アパート","f":"appartement","s":"あ"},{"j":"あびる","f":"prendre une douche","s":"あ"},{"j":"あぶない","f":"dangereux","s":"あ"},{"j":"あまい","f":"sucré, doux, délicieux","s":"あ"},{"j":"あまり","f":"pas tellement","s":"あ"},{"j":"あめ","f":"pluie","s":"あ","ka":["雨","ウ","あま"]},{"j":"あらう","f":"nettoyer","s":"あ"},{"j":"ある","f":"être, exister","s":"あ"},{"j":"ある","f":"posseder","s":"あ"},{"j":"あるく","f":"marcher","s":"あ"},{"j":"あれ","f":"cette/cet","s":"あ"},{"j":"いい / よい","f":"bon","s":"い"},{"j":"いいえ","f":"non","s":"い"},{"j":"いう","f":"dire","s":"い","ka":["話","ワ","はなす","はなし"]},{"j":"いえ","f":"maison","s":"い"},{"j":"いく","f":"aller","s":"い","ka":["行","コウ","ギョウ","アン","ゆく","おこなう"]},{"j":"いくつ","f":"combien, quel âge","s":"い"},{"j":"いくら","f":"combien (d’argent)","s":"い"},{"j":"いけ","f":"pond","s":"い"},{"j":"いしゃ","f":"docteur","s":"い"},{"j":"いす","f":"chaise","s":"い"},{"j":"いそがしい","f":"être occupé","s":"い"},{"j":"いたい","f":"être douloureux","s":"い"},{"j":"いち","f":"un","s":"い"},{"j":"いちにち","f":"un jour","s":"い"},{"j":"いちばん","f":"le meilleur","s":"い"},{"j":"いつ","f":"quand","s":"い"},{"j":"いつか","f":"5ème jour","s":"い"},{"j":"いっしょ","f":"ensemble","s":"い"},{"j":"いつつ","f":"cinq","s":"い"},{"j":"いつも","f":"toujours","s":"い"},{"j":"いま","f":"maintenant","s":"い","ka":["今","コン","キン"]},{"j":"いみ","f":"signification","s":"い"},{"j":"いもうと","f":"petite soeur","s":"い"},{"j":"いや","f":"déplaisant","s":"い"},{"j":"いりぐち","f":"entrée","s":"い"},{"j":"いる","f":"avoir besoin","s":"い"},{"j":"いる","f":"exister","s":"い"},{"j":"いれる","f":"insérer","s":"い","ka":["入","ニュウ","いる","はいる"]},{"j":"いろ","f":"couleur","s":"い"},{"j":"いろいろ","f":"divers","s":"い"},{"j":"うえ","f":"au dessus","s":"う","ka":["上","ジョウ","ショウ","シャン","うわ","かみ","あげる","のぼる","たてまつる"]},{"j":"うしろ","f":"derrière","s":"う","ka":["後","ゴ","コウ","のち","あと"]},{"j":"うすい","f":"fin","s":"う"},{"j":"うた","f":"chanson","s":"う"},{"j":"うたう","f":"chanter","s":"う"},{"j":"うち","f":"maison","s":"う"},{"j":"うまれる","f":"être né","s":"う"},{"j":"うみ","f":"mer","s":"う"},{"j":"うる","f":"vendre","s":"う"},{"j":"うわぎ","f":"veste","s":"う"},{"j":"え","f":"photo","s":"え"},{"j":"えいが","f":"film","s":"え"},{"j":"えいがかん","f":"cinéma","s":"え"},{"j":"えいご","f":"l’anglais","s":"え"},{"j":"ええ","f":"Oui, je vois","s":"え"},{"j":"えき","f":"gare","s":"え"},{"j":"エレベータ","f":"ascenceur","s":"え"},{"j":"えん","f":"Yen","s":"え","ka":["円","エン","まるい"]},{"j":"えんぴつ","f":"crayon","s":"え"},{"j":"お","f":"préfixe honorifique","s":"お"},{"j":"おいしい","f":"délicieux","s":"お"},{"j":"おおきい","f":"gros","s":"お","ka":["大","ダイ","タイ"]},{"j":"おおぜい","f":"beaucoup de personnes","s":"お"},{"j":"おかあさん","f":"ma mère","s":"お"},{"j":"おかし","f":"gateau","s":"お"},{"j":"おかね","f":"argent","s":"お"},{"j":"おきる","f":"se lever","s":"お"},{"j":"おく","f":"mettre, placer","s":"お"},{"j":"おくさん","f":"la femme de","s":"お"},{"j":"おくる","f":"envoyer","s":"お"},{"j":"おさけ","f":"alcool, sake","s":"お"},{"j":"おさら","f":"asiette","s":"お"},{"j":"おじさん","f":"oncle","s":"お"},{"j":"おじいさん","f":"grand-père","s":"お"},{"j":"おす","f":"pousser","s":"お"},{"j":"おそい","f":"tard, doucement","s":"お"},{"j":"おちゃ","f":"thé","s":"お"},{"j":"おてあらい","f":"toilette","s":"お"},{"j":"おとうさん","f":"père","s":"お","ka":["父","フ","ちち","とう"]},{"j":"おとうと","f":"le petit frère de","s":"お"},{"j":"おとこ","f":"homme","s":"お","ka":["男","ダン","ナン","お"]},{"j":"おとこのこ","f":"garçon","s":"お"},{"j":"おととい","f":"avant-hier","s":"お"},{"j":"おととし","f":"l’avant année dernière","s":"お"},{"j":"おとな","f":"adulte","s":"お"},{"j":"おなか","f":"estomac","s":"お"},{"j":"おなじ","f":"même","s":"お"},{"j":"おにいさん","f":"grand frère","s":"お"},{"j":"おねえさん","f":"grande soeur","s":"お"},{"j":"おばさん","f":"tante","s":"お"},{"j":"おばあさん","f":"grand mère","s":"お"},{"j":"おべんとう","f":"bento","s":"お"},{"j":"おぼえる","f":"se rappeler, mémoriser","s":"お"},{"j":"おもい","f":"lourd","s":"お"},{"j":"おもしろい","f":"intéressant","s":"お"},{"j":"およぐ","f":"nager","s":"お"},{"j":"おりる","f":"sortir","s":"お","ka":["出","シュツ","スイ","でる","だす","いでる"]},{"j":"おわる","f":"to end","s":"お"},{"j":"おんがく","f":"music","s":"お"},{"j":"おんな","f":"woman","s":"お"},{"j":"おんなのこ","f":"girl","s":"お"},{"j":"～かい","f":"~fois","s":"か"},{"j":"～かい","f":"~étage","s":"か"},{"j":"がいこく","f":"pays étranger","s":"か"},{"j":"がいこくじん","f":"étranger","s":"か"},{"j":"かいしゃ","f":"enterprise","s":"か"},{"j":"かいだん","f":"escalier","s":"か"},{"j":"かいもの","f":"shopping","s":"か"},{"j":"かう","f":"acheter","s":"か"},{"j":"かえす","f":"to return an object","s":"か"},{"j":"かえる","f":"to return home","s":"か"},{"j":"かお","f":"visage","s":"か"},{"j":"かかる","f":"to take time, money","s":"か"},{"j":"かぎ","f":"clé","s":"か"},{"j":"かく","f":"écrire","s":"か","ka":["書","ショ"]},{"j":"がくせい","f":"étudiant","s":"か"},{"j":"～かげつ","f":"~ number of months","s":"か"},{"j":"かける","f":"porter (habit)","s":"か"},{"j":"かける","f":"passer un coup de fil","s":"か"},{"j":"かさ","f":"parapluie","s":"か"},{"j":"かす","f":"to lend","s":"か"},{"j":"かぜ","f":"vent","s":"か"},{"j":"かぜ","f":"un rume","s":"か"},{"j":"かぞく","f":"famille","s":"か"},{"j":"かた","f":"une personne (polie)","s":"か"},{"j":"かたかな","f":"Katakana","s":"か"},{"j":"いちがつ","f":"Janvier","s":"か"},{"j":"にがつ","f":"Février","s":"か"},{"j":"さんがつ","f":"Mars","s":"か"},{"j":"しがつ","f":"Avril","s":"か"},{"j":"ごがつ","f":"Mai","s":"か"},{"j":"ろくがつ","f":"Juin","s":"か"},{"j":"しちがつ","f":"Juillet","s":"か"},{"j":"はちがつ","f":"Août","s":"か"},{"j":"くがつ","f":"Septembre","s":"か"},{"j":"じゅうがつ","f":"Octobre","s":"か"},{"j":"じゅういちがつ","f":"Novembre","s":"か"},{"j":"じゅうにがつ","f":"Decembre","s":"か"},{"j":"がっこう","f":"école","s":"か","ka":["校","コウ","–"]},{"j":"かど","f":"coin","s":"か"},{"j":"かない","f":"ma femme","s":"か"},{"j":"かばん","f":"sac","s":"か"},{"j":"かびん","f":"vase","s":"か"},{"j":"かぶる","f":"mettre un chapeau","s":"か"},{"j":"かみ","f":"papier","s":"か"},{"j":"かめら","f":"caméra","s":"か"},{"j":"かようび","f":"mardi","s":"か"},{"j":"からい","f":"épicé","s":"か"},{"j":"からだ","f":"corps","s":"か"},{"j":"かりる","f":"emprunter","s":"か"},{"j":"～がります","f":"3rd person wants to","s":"か"},{"j":"かるい","f":"lumière","s":"か"},{"j":"カレンダー","f":"calendrier","s":"か"},{"j":"かわ","f":"rivière","s":"か","ka":["川","セン"]},{"j":"~がわ","f":"~side","s":"か"},{"j":"かわいい","f":"mignon, jolie","s":"か"},{"j":"かんじ","f":"Kanji","s":"か"},{"j":"き","f":"arbre","s":"き","ka":["木","ボク","モク","こ"]},{"j":"きいろい","f":"jaune","s":"き"},{"j":"きえる","f":"aller dehors","s":"き"},{"j":"きく","f":"entendre, demander","s":"き","ka":["聞","ブン","モン"]},{"j":"きた","f":"nord","s":"き","ka":["北","ホク"]},{"j":"ギター","f":"guitare","s":"き"},{"j":"きたない","f":"sâle","s":"き"},{"j":"きっさてん","f":"bar café","s":"き"},{"j":"きって","f":"tempon","s":"き"},{"j":"きっぷ","f":"ticket","s":"き"},{"j":"きのう","f":"hier","s":"き"},{"j":"きゅう","f":"9","s":"き","ka":["九","キュウ","ク","ここのつ"]},{"j":"ぎゅうにく","f":"boef","s":"き"},{"j":"ぎゅうにゅう","f":"lait","s":"き"},{"j":"きょう","f":"aujourd’hui","s":"き"},{"j":"きょうしつ","f":"classe (école)","s":"き"},{"j":"きょうだい","f":"frères et soeurs","s":"き"},{"j":"きょねん","f":"l’année dernière","s":"き"},{"j":"きらい","f":"désagréable","s":"き"},{"j":"きる","f":"couper","s":"き"},{"j":"きる","f":"porte","s":"き"},{"j":"くる","f":"venir","s":"き","ka":["来","ライ","タイ","きたる","き","こ"]},{"j":"きれい","f":"belle","s":"き"},{"j":"キロ","f":"kg","s":"き"},{"j":"キロ","f":"km","s":"き"},{"j":"ぎんこう","f":"banque","s":"き"},{"j":"きんようび","f":"vendredi","s":"き"},{"j":"く","f":"neuf","s":"く"},{"j":"くすり","f":"médicaments","s":"く"},{"j":"ください","f":"«&nbsp;donnez-moi&nbsp;»","s":"く"},{"j":"くだもの","f":"fruit","s":"く"},{"j":"くち","f":"mois","s":"く","ka":["月","ゲツ","ガツ","つき"]},{"j":"くつ","f":"chaussures","s":"く"},{"j":"くつした","f":"chaussettes","s":"く"},{"j":"くに","f":"pays","s":"く","ka":["国","コク"]},{"j":"くもり","f":"nuageux","s":"く"},{"j":"くらい","f":"foncé","s":"く"},{"j":"ぐらい","f":"à propos","s":"く"},{"j":"クラス","f":"classe (école)","s":"く"},{"j":"グラム","f":"gramme","s":"く"},{"j":"くるま","f":"voiture","s":"く","ka":["車","シャ"]},{"j":"くろい","f":"noir","s":"く"},{"j":"けさ","f":"ce matin","s":"け"},{"j":"けす","f":"éteindre","s":"け"},{"j":"けっこう","f":"bien","s":"け"},{"j":"けっこん","f":"mariage","s":"け"},{"j":"げつようび","f":"lundi","s":"け"},{"j":"げんかん","f":"entrée (d’une maison)","s":"け"},{"j":"げんき","f":"santé, vitalité","s":"け"},{"j":"～こ","f":"décompte pour petits objets","s":"こ"},{"j":"ご","f":"5","s":"こ","ka":["五","ゴ","いつつ"]},{"j":"～ご","f":"~ langue (anglais, français …)","s":"こ"},{"j":"こうえん","f":"parc","s":"こ"},{"j":"こうばん","f":"comissariat","s":"こ"},{"j":"こえ","f":"voix","s":"こ"},{"j":"コート","f":"manteau","s":"こ"},{"j":"ここ","f":"ici","s":"こ"},{"j":"ごご","f":"soirée","s":"こ"},{"j":"ここのか","f":"9ème jour","s":"こ"},{"j":"ここのつ","f":"9","s":"こ","ka":["九","キュウ","ク"]},{"j":"ごしゅじん","f":"le mari de","s":"こ"},{"j":"ごぜん","f":"matin","s":"こ"},{"j":"こたえる","f":"répondre","s":"こ"},{"j":"こちら","f":"par ici","s":"こ"},{"j":"コップ","f":"verre","s":"こ"},{"j":"ことし","f":"cette année","s":"こ"},{"j":"ことば","f":"phrase, langage","s":"こ","ka":["語","ゴ","かたる"]},{"j":"こども","f":"enfant","s":"こ","ka":["子","シ","ス","ツ","こ","ね"]},{"j":"この","f":"cet/cette…","s":"こ"},{"j":"ごはん","f":"repas, riz cuit","s":"こ"},{"j":"こまる","f":"être dans le pétrin","s":"こ"},{"j":"これ","f":"ce","s":"こ"},{"j":"ごろ","f":"autour…","s":"こ"},{"j":"こんげつ","f":"ce mois-ci","s":"こ"},{"j":"こんしゅう","f":"cette semaine","s":"こ"},{"j":"こんな","f":"ce genre de","s":"こ"},{"j":"こんばん","f":"ce soir","s":"こ"},{"j":"さあ","f":"bien…","s":"さ"},{"j":"～さい","f":"…âge","s":"さ"},{"j":"さかな","f":"poisson","s":"さ"},{"j":"さき","f":"plus tôt, ancien","s":"さ"},{"j":"さく","f":"fleurir","s":"さ"},{"j":"さくぶん","f":"composition","s":"さ"},{"j":"さす","f":"ouvrir un parapluie","s":"さ"},{"j":"～さつ","f":"(nombre) de livres","s":"さ"},{"j":"ざっし","f":"magazine","s":"さ"},{"j":"さとう","f":"sucre","s":"さ"},{"j":"さむい","f":"froid","s":"さ"},{"j":"さらいねん","f":"l’année d’après après","s":"さ"},{"j":"さん","f":"3","s":"さ","ka":["三","サン","みつ"]},{"j":"～さん","f":"Monsieur, Madame","s":"さ"},{"j":"さんぽ","f":"se promener","s":"さ"},{"j":"し","f":"4","s":"し","ka":["四","シ","よつ","よん"]},{"j":"～じ","f":"heure","s":"し","ka":["時","ジ","とき","どき"]},{"j":"しお","f":"sel","s":"し"},{"j":"しかし","f":"cependant","s":"し"},{"j":"じかん","f":"temps","s":"し","ka":["時","ジ","とき","どき"]},{"j":"～じかん","f":"~heure","s":"し"},{"j":"しごと","f":"travail","s":"し"},{"j":"じしょ","f":"dictionnaire","s":"し"},{"j":"しずか","f":"calme","s":"し"},{"j":"した","f":"sous","s":"し"},{"j":"しつもん","f":"question","s":"し"},{"j":"じてんしゃ","f":"vélo","s":"し"},{"j":"じどうしゃ","f":"voiture, vehicle","s":"し","ka":["車","シャ","くるま"]},{"j":"しぬ","f":"mourir","s":"し"},{"j":"じびき","f":"dictionaire","s":"し"},{"j":"じぶん","f":"soi-même","s":"し"},{"j":"しまる","f":"fermer","s":"し"},{"j":"しめる","f":"fermer","s":"し"},{"j":"しめる","f":"mettre sa ceinture","s":"し"},{"j":"じゃ","f":"alors","s":"し"},{"j":"しゃしん","f":"photo","s":"し"},{"j":"シャツ","f":"t-shirt","s":"し"},{"j":"じゅう","f":"100","s":"し","ka":["百","ヒャク","ビャク","もも"]},{"j":"～しゅうかん","f":"… semaine","s":"し"},{"j":"じゅぎょう","f":"cours","s":"し"},{"j":"しゅくだい","f":"des devoirs","s":"し"},{"j":"じょうず","f":"être bon. à","s":"し"},{"j":"じょうぶ","f":"solide, durable","s":"し"},{"j":"しょうゆ","f":"sauce soja","s":"し"},{"j":"しょくどう","f":"salle à manger","s":"し"},{"j":"しる","f":"savoir","s":"し"},{"j":"しろい","f":"blanc","s":"し","ka":["白","ハク","ビャク"]},{"j":"～じん","f":"~nationalité","s":"し"},{"j":"しんぶん","f":"journal","s":"し"},{"j":"すいようび","f":"mercredi","s":"す"},{"j":"すう","f":"respirer, fumer","s":"す"},{"j":"スカート","f":"jupe","s":"す"},{"j":"すき","f":"aimer","s":"す"},{"j":"～すぎ","f":"past, over","s":"す"},{"j":"すぐに","f":"at once","s":"す"},{"j":"すこし","f":"un petit peu","s":"す"},{"j":"すずしい","f":"cool","s":"す"},{"j":"～ずつ","f":"chaque","s":"す"},{"j":"ストーブ","f":"stove, heater","s":"す"},{"j":"スプーン","f":"cuillère","s":"す"},{"j":"スポーツ","f":"sport","s":"す"},{"j":"ズボン","f":"poches","s":"す"},{"j":"すむ","f":"vivre, résider","s":"す"},{"j":"スリッパ","f":"slipper","s":"す"},{"j":"する","f":"faire","s":"す"},{"j":"すわる","f":"s’asssoir","s":"す"},{"j":"せい","f":"taille","s":"せ"},{"j":"せいと","f":"étudiant","s":"せ"},{"j":"セーター","f":"pull","s":"せ"},{"j":"せっけん","f":"savon","s":"せ"},{"j":"せびろ","f":"veste","s":"せ"},{"j":"せまい","f":"étroit","s":"せ"},{"j":"ゼロ","f":"zéro","s":"せ"},{"j":"せん","f":"1000","s":"せ","ka":["千","セン","ち"]},{"j":"せんげつ","f":"le mois dernier","s":"せ"},{"j":"せんしゅう","f":"la semaine dernière","s":"せ"},{"j":"せんせい","f":"enseignant","s":"せ"},{"j":"せんたく","f":"nettoyer","s":"せ"},{"j":"ぜんぶ","f":"tout","s":"せ"},{"j":"そう","f":"alors","s":"そ"},{"j":"そうじ","f":"nettoyer","s":"そ"},{"j":"そうして","f":"et puis","s":"そ"},{"j":"そこ","f":"ici","s":"そ"},{"j":"そちら","f":"ici (polie)","s":"そ"},{"j":"そと","f":"dehors","s":"そ","ka":["外","ガイ","ゲ","ほか","はずす","と"]},{"j":"その","f":"donc","s":"そ"},{"j":"そば","f":"à côté de","s":"そ"},{"j":"そら","f":"ciel","s":"そ","ka":["天","テン","あまつ"]},{"j":"それ","f":"ce","s":"そ"},{"j":"それから","f":"après ça","s":"そ"},{"j":"それでは","f":"après","s":"そ","ka":["後","ゴ","コウ","のち","うしろ","あと","来","ライ","タイ","くる","きたる","き","こ"]},{"j":"～だい","f":"décompte pour machines","s":"た"},{"j":"だいがく","f":"université","s":"た"},{"j":"たいしかん","f":"ambassade","s":"た"},{"j":"だいじょうぶ","f":"OK","s":"た"},{"j":"だいすき","f":"aimer","s":"た"},{"j":"たいせつ","f":"très important","s":"た"},{"j":"たいてい","f":"généralement","s":"た"},{"j":"だいどころ","f":"cuisine","s":"た"},{"j":"たいへん","f":"très, sérieux","s":"た"},{"j":"たかい","f":"haut, cher","s":"た","ka":["高","コウ"]},{"j":"たくさん","f":"beaucoup","s":"た"},{"j":"タクシー","f":"taxi","s":"た"},{"j":"だす","f":"sortir","s":"た","ka":["出","シュツ","スイ","でる","いでる"]},{"j":"～たち","f":"pluriel","s":"た"},{"j":"たつ","f":"se tenir","s":"た"},{"j":"たてもの","f":"bâtiment","s":"た"},{"j":"たのしい","f":"plaisant","s":"た"},{"j":"たのむ","f":"demander","s":"た"},{"j":"たばこ","f":"cigarette","s":"た"},{"j":"たぶん","f":"peut-être","s":"た"},{"j":"たべもの","f":"nourriture","s":"た","ka":["食","ショク","ジキ","くう","たべる","はむ"]},{"j":"たべる","f":"manger","s":"た","ka":["食","ショク","ジキ","くう","はむ"]},{"j":"たまご","f":"oeuf","s":"た"},{"j":"だれ","f":"qui","s":"た"},{"j":"たんじょうび","f":"anniversaire","s":"た"},{"j":"だんだん","f":"graduellement","s":"た"},{"j":"ちいさい","f":"petit","s":"ち","ka":["小","ショウ","こ","お","さ"]},{"j":"ちかい","f":"près","s":"ち"},{"j":"ちがう","f":"différent","s":"ち"},{"j":"ちかてつ","f":"métro","s":"ち"},{"j":"ちず","f":"carte","s":"ち"},{"j":"ちち","f":"mon père","s":"ち"},{"j":"ちゃいろ","f":"marron","s":"ち"},{"j":"ちゃわん","f":"bol de riz","s":"ち"},{"j":"～ちゅう","f":"au milieu de","s":"ち"},{"j":"ちょうど","f":"juste","s":"ち"},{"j":"ちょっと","f":"un peu","s":"ち"},{"j":"ついたち","f":"premier jour du mois","s":"つ"},{"j":"つかう","f":"utiliser","s":"つ"},{"j":"つかれる","f":"se fatiguer","s":"つ"},{"j":"つぎ","f":"suivant","s":"つ"},{"j":"つく","f":"arriver","s":"つ"},{"j":"rつくえ","f":"table","s":"つ"},{"j":"つくる","f":"faire","s":"つ"},{"j":"つける","f":"éteindre","s":"つ"},{"j":"つとめる","f":"travailler pour quelqu’un","s":"つ"},{"j":"つまらない","f":"inintéressant","s":"つ"},{"j":"つめたい","f":"froid","s":"つ"},{"j":"つよい","f":"fort","s":"つ"},{"j":"て","f":"main","s":"て"},{"j":"テープ","f":"scotch","s":"て"},{"j":"テープレコーダー","f":"enregistreur","s":"て"},{"j":"テーブル","f":"table","s":"て"},{"j":"でかける","f":"aller dehors","s":"て"},{"j":"てがみ","f":"lettre","s":"て"},{"j":"できる","f":"pouvoir","s":"て"},{"j":"でぐち","f":"sortir","s":"て","ka":["出","シュツ","スイ","でる","だす","いでる"]},{"j":"テスト","f":"test","s":"て"},{"j":"では","f":"alors","s":"て"},{"j":"デパート","f":"grand magasin","s":"て"},{"j":"でも","f":"mais","s":"て"},{"j":"でます","f":"quitter","s":"て"},{"j":"テレビ","f":"TV","s":"て"},{"j":"てんき","f":"temps","s":"て","ka":["時","ジ","とき","どき"]},{"j":"でんき","f":"électricité","s":"て","ka":["電","デン","–"]},{"j":"でんしゃ","f":"train","s":"て"},{"j":"でんわ","f":"téléphone","s":"て"},{"j":"戸","f":"porte coulissante","s":"と"},{"j":"～度","f":"~do","s":"と"},{"j":"ドア","f":"porte","s":"と"},{"j":"トイレ","f":"toilette","s":"と"},{"j":"どう","f":"comment?","s":"と"},{"j":"どうして","f":"pourquoi?","s":"と"},{"j":"どうぞ","f":"voilà","s":"と"},{"j":"動物","f":"animal","s":"と"},{"j":"どうも","f":"merci","s":"と"},{"j":"十","f":"too","s":"と"},{"j":"遠い","f":"loin","s":"と"},{"j":"十日","f":"tooka","s":"と"},{"j":"時々","f":"parfois","s":"と"},{"j":"時計","f":"montre","s":"と"},{"j":"どこ","f":"où ?","s":"と"},{"j":"所","f":"place","s":"と"},{"j":"図書館","f":"librarie","s":"と"},{"j":"どちら","f":"où (polie) ?","s":"と"},{"j":"とても","f":"beaucoup","s":"と"},{"j":"どなた","f":"qui (polie)","s":"と"},{"j":"隣り","f":"à côté de","s":"と"},{"j":"どの","f":"lequel ?","s":"と"},{"j":"飛ぶ","f":"voler","s":"と"},{"j":"止まる","f":"arrêter","s":"と"},{"j":"友達","f":"ami","s":"と"},{"j":"土曜日","f":"samedi","s":"と"},{"j":"鳥","f":"oiseau","s":"と"},{"j":"鶏肉","f":"poulet (viande)","s":"と"},{"j":"取る","f":"prendre","s":"と"},{"j":"撮る","f":"prendre une photo","s":"と"},{"j":"どれ","f":"lequel ?","s":"と"},{"j":"どんな","f":"quel genre?","s":"と"},{"j":"ナイフ","f":"couteau","s":"な"},{"j":"なか","f":"à l’intérieur","s":"な"},{"j":"ながい","f":"long","s":"な","ka":["長","チョウ","おさ"]},{"j":"なく","f":"chanter","s":"な"},{"j":"なつ","f":"été","s":"な"},{"j":"なつやすみ","f":"vacances d’été","s":"な"},{"j":"～など","f":"et ainsi de suite","s":"な"},{"j":"ななつ","f":"7","s":"な","ka":["七","シチ","なの"]},{"j":"なに","f":"quoi ?","s":"な"},{"j":"なのか","f":"le 7ème jour/mois","s":"な"},{"j":"なまえ","f":"nom","s":"な","ka":["名","メイ","ミョウ","な"]},{"j":"ならう","f":"apprendre","s":"な"},{"j":"ならぶ","f":"former une ligne","s":"な"},{"j":"ならべる","f":"aligner","s":"な"},{"j":"なる","f":"devenir","s":"な","ka":["来","ライ","タイ","くる","きたる","き","こ"]},{"j":"に","f":"deux","s":"に"},{"j":"にぎやか","f":"lively","s":"に"},{"j":"おにく","f":"viande","s":"に"},{"j":"にし","f":"ouest","s":"に","ka":["西","セイ","サイ"]},{"j":"～にち","f":"…premier, second, troisième etc","s":"に"},{"j":"にちようび","f":"dimanche","s":"に"},{"j":"にもつ","f":"bagage","s":"に"},{"j":"ニュース","f":"nouvelles","s":"に"},{"j":"にわ","f":"jardin","s":"に"},{"j":"~にん","f":"…personne (nombre)","s":"に"},{"j":"ぬぐ","f":"se déshabiller","s":"ぬ"},{"j":"ネクタイ","f":"cravate","s":"ね"},{"j":"ねる","f":"aller au lit","s":"ね"},{"j":"～ねん","f":"~années","s":"ね"},{"j":"ノート","f":"carnet","s":"の"},{"j":"のぼる","f":"grimper","s":"の"},{"j":"のみもの","f":"verres","s":"の"},{"j":"のむ","f":"boire","s":"の"},{"j":"のる","f":"prendre,","s":"の"},{"j":"は","f":"dents","s":"は"},{"j":"パーテイー","f":"soirée","s":"は"},{"j":"はい","f":"oui","s":"は"},{"j":"～はい","f":"verres de~","s":"は"},{"j":"はいざら","f":"cendrier","s":"は"},{"j":"はいる","f":"entrer","s":"は","ka":["入","ニュウ","いる"]},{"j":"はがき","f":"lettre","s":"は"},{"j":"はく","f":"mettre ses chaussures","s":"は"},{"j":"はこ","f":"boîte","s":"は"},{"j":"はし","f":"pont","s":"は"},{"j":"はし","f":"baguettes","s":"は"},{"j":"はじまる","f":"commencer, débuter","s":"は"},{"j":"はじめ","f":"commencer, le début","s":"は"},{"j":"はじめて","f":"pour la première fois","s":"は"},{"j":"はしる","f":"courir","s":"は"},{"j":"バス","f":"bus","s":"は"},{"j":"バター","f":"beurre","s":"は"},{"j":"はたち","f":"20 ans","s":"は"},{"j":"はたらく","f":"travailler","s":"は"},{"j":"はち","f":"8","s":"は","ka":["八","ハチ","やつ","よう"]},{"j":"はつか","f":"20ème mois","s":"は"},{"j":"はな","f":"fleur","s":"は"},{"j":"はな","f":"nez","s":"は"},{"j":"はなし","f":"conversation","s":"は"},{"j":"はなす","f":"parler, dire","s":"は","ka":["話","ワ","はなし"]},{"j":"はは","f":"ma mère","s":"は"},{"j":"はやい","f":"tôt","s":"は"},{"j":"はやい","f":"rapide","s":"は"},{"j":"はる","f":"printemps","s":"は"},{"j":"はる","f":"mettre","s":"は"},{"j":"はれる","f":"clarifier","s":"は"},{"j":"～はん","f":"moitié de …","s":"は"},{"j":"ばん","f":"soir","s":"は"},{"j":"～ばん","f":"numéro, classement","s":"は"},{"j":"パン","f":"pain","s":"は"},{"j":"ハンカチ","f":"chiffon","s":"は"},{"j":"ばんごう","f":"nombre","s":"は"},{"j":"ばんごはん","f":"dîner","s":"は"},{"j":"はんぶん","f":"moitié","s":"は","ka":["半","ハン","なかば"]},{"j":"ひがし","f":"est","s":"ひ","ka":["東","トウ"]},{"j":"～ひき","f":"nombre d’animaux","s":"ひ"},{"j":"ひく","f":"tirer","s":"ひ"},{"j":"ひく","f":"jouer","s":"ひ"},{"j":"ひくい","f":"faible, bas","s":"ひ"},{"j":"ひこうき","f":"avion","s":"ひ"},{"j":"ひだり","f":"gauche","s":"ひ","ka":["左","サ","シャ"]},{"j":"ひと","f":"personne","s":"ひ","ka":["人","ジン","ニン"]},{"j":"ひとつ","f":"un","s":"ひ"},{"j":"ひとつき","f":"un mois","s":"ひ"},{"j":"ひとり","f":"une personne","s":"ひ"},{"j":"ひま","f":"temps libre","s":"ひ"},{"j":"ひゃく","f":"100","s":"ひ","ka":["百","ヒャク","ビャク","もも"]},{"j":"びょういん","f":"hopital","s":"ひ"},{"j":"びょうき","f":"malade","s":"ひ"},{"j":"ひらがな","f":"hiragana","s":"ひ"},{"j":"ひる","f":"midi","s":"ひ"},{"j":"ひるごはん","f":"déjeuner","s":"ひ"},{"j":"ひろい","f":"large, spacieux","s":"ひ","ka":["大","ダイ","タイ","おおきい"]},{"j":"フィルム","f":"film","s":"ふ"},{"j":"ふうとう","f":"envelope","s":"ふ"},{"j":"プール","f":"piscine","s":"ふ"},{"j":"フォーク","f":"fourchette","s":"ふ"},{"j":"ふく","f":"souffler","s":"ふ"},{"j":"ふく","f":"vêtements","s":"ふ"},{"j":"ふたつ","f":"deux unités","s":"ふ"},{"j":"ぶたにく","f":"porc","s":"ふ"},{"j":"ふたり","f":"deux personnes","s":"ふ"},{"j":"ふつか","f":"deuxième jour","s":"ふ"},{"j":"ふとい","f":"épais, gras","s":"ふ"},{"j":"ふる","f":"tomber (neige, pluie)","s":"ふ"},{"j":"ふるい","f":"vieux","s":"ふ"},{"j":"おふろ","f":"baignoire","s":"ふ"},{"j":"～ふん","f":"~minutes","s":"ふ"},{"j":"ページ","f":"page","s":"へ"},{"j":"へた","f":"mauvais (à quelque chose)","s":"へ"},{"j":"ベッド","f":"lit","s":"へ"},{"j":"へや","f":"chambre","s":"へ"},{"j":"へん","f":"une partie, une aire","s":"へ"},{"j":"ぺん","f":"style","s":"へ"},{"j":"べんきょう","f":"étudier","s":"へ","ka":["学","ガク","まなぶ"]},{"j":"べんり","f":"pratique","s":"へ"},{"j":"ほう","f":"loi","s":"ほ"},{"j":"ぼうし","f":"chapeau","s":"ほ"},{"j":"ボールペン","f":"stylo","s":"ほ"},{"j":"ほか","f":"un autre","s":"ほ"},{"j":"ポケット","f":"une poche","s":"ほ"},{"j":"ほしい","f":"vouloir quelque chose","s":"ほ"},{"j":"ほそい","f":"fin","s":"ほ"},{"j":"ボタン","f":"bouton","s":"ほ"},{"j":"ホテル","f":"hotel","s":"ほ"},{"j":"ほん","f":"livre","s":"ほ","ka":["本","ホン","もと"]},{"j":"~ほん","f":"décompte pour long objets","s":"ほ"},{"j":"ほんだな","f":"bibliothèque","s":"ほ"},{"j":"ほんとうに","f":"vraiment","s":"ほ"},{"j":"～まい","f":"décompte pour des petites choses","s":"ま"},{"j":"まいあさ","f":"tous les matins","s":"ま"},{"j":"まいつき/まいげつ","f":"tous les mois","s":"ま"},{"j":"まいしゅう","f":"toutes les semaines","s":"ま"},{"j":"まいにち","f":"tous les jours","s":"ま"},{"j":"まいとし/まいねん","f":"tous les ans","s":"ま"},{"j":"まいばん","f":"tous les soirs","s":"ま"},{"j":"まえ","f":"devant","s":"ま","ka":["前","ゼン","先","セン","さき","まず"]},{"j":"～まえ","f":"avant, devant quelque chose","s":"ま","ka":["前","ゼン","まえ","先","セン","さき","まず"]},{"j":"まがる","f":"tourner","s":"ま"},{"j":"まずい","f":"de mauvais goût","s":"ま"},{"j":"また","f":"encore","s":"ま"},{"j":"まだ","f":"pas encore","s":"ま"},{"j":"まち","f":"ville","s":"ま"},{"j":"まつ","f":"attendre","s":"ま"},{"j":"まっすぐに","f":"devant","s":"ま","ka":["前","ゼン","まえ","先","セン","さき","まず"]},{"j":"マッチ","f":"matches","s":"ま"},{"j":"まど","f":"fenêtre","s":"ま"},{"j":"まるい","f":"tour","s":"ま","ka":["円","エン"]},{"j":"まん","f":"10 000","s":"ま","ka":["万","マン","バン","–"]},{"j":"まんねんひつ","f":"fountain pen","s":"ま"},{"j":"みがく","f":"polir, brosser","s":"み"},{"j":"みぎ","f":"droite","s":"み","ka":["右","ウ","ユウ"]},{"j":"みじかい","f":"court","s":"み"},{"j":"おみず","f":"eau","s":"み","ka":["水","スイ","みず"]},{"j":"みせ","f":"magasin","s":"み"},{"j":"みせる","f":"regarder","s":"み","ka":["見","ケン","みる"]},{"j":"みち","f":"route","s":"み"},{"j":"みっか","f":"3ème jour","s":"み"},{"j":"みっつ","f":"3","s":"み","ka":["三","サン","みつ"]},{"j":"みなさん","f":"tout le monde","s":"み"},{"j":"みなみ","f":"sud","s":"み","ka":["南","ナン","ナ"]},{"j":"みみ","f":"oreille","s":"み"},{"j":"みる","f":"voir","s":"み","ka":["見","ケン","みせる"]},{"j":"みんな","f":"tout, tout le monde","s":"み"},{"j":"むいか","f":"le 6ème mois","s":"む"},{"j":"むこう","f":"par ici","s":"む"},{"j":"むずかしい","f":"difficile","s":"む"},{"j":"むっつ","f":"6","s":"む","ka":["六","ロク","むつ","むい"]},{"j":"め","f":"oeil","s":"め"},{"j":"メートル","f":"mètre","s":"め"},{"j":"めがね","f":"lunettes","s":"め"},{"j":"もう","f":"déjà","s":"も"},{"j":"もう","f":"encore (une)","s":"も"},{"j":"もくようび","f":"jeudi","s":"も"},{"j":"もしもし","f":"allo","s":"も"},{"j":"もちろん","f":"bien sûr","s":"も"},{"j":"もつ","f":"avoir, posséder","s":"も"},{"j":"もっと","f":"plus","s":"も"},{"j":"もの","f":"chose","s":"も"},{"j":"もん","f":"porte","s":"も"},{"j":"もんだい","f":"problème, question","s":"も"},{"j":"～や","f":"magasin","s":"や"},{"j":"やおや","f":"primeur","s":"や"},{"j":"やさい","f":"légumes","s":"や"},{"j":"やさしい","f":"doux, douce","s":"や"},{"j":"やすい","f":"bon marché","s":"や"},{"j":"やすみ","f":"vacances","s":"や"},{"j":"やすむ","f":"se reposer","s":"や","ka":["休","キュウ"]},{"j":"やっつ","f":"8","s":"や","ka":["八","ハチ","やつ","よう"]},{"j":"やま","f":"montagne","s":"や","ka":["山","サン","セン"]},{"j":"やる","f":"faire","s":"や"},{"j":"ようか","f":"8ème jour","s":"よ"},{"j":"ようふく","f":"western style clothing","s":"よ"},{"j":"よく","f":"souvent","s":"よ"},{"j":"よこ","f":"horizontale","s":"よ"},{"j":"よっか","f":"4ème jour","s":"よ"},{"j":"よっつ","f":"4","s":"よ","ka":["四","シ","よつ","よん"]},{"j":"よぶ","f":"appeler","s":"よ"},{"j":"よむ","f":"lire","s":"よ","ka":["読","ドク","トク","トウ"]},{"j":"よる","f":"nuit","s":"よ"},{"j":"らいげつ","f":"mois prochain","s":"ら"},{"j":"らいしゅう","f":"semaine prochaine","s":"ら"},{"j":"らいねん","f":"année prochaine","s":"ら"},{"j":"ラジオ","f":"radio","s":"ら"},{"j":"りっぱ","f":"splendide","s":"り"},{"j":"りゅうがくせい","f":"étudiant étrangers","s":"り"},{"j":"りょうしん","f":"parents","s":"り"},{"j":"りょうり","f":"cuisiner","s":"り"},{"j":"りょこう","f":"voyager","s":"り","ka":["行","コウ","ギョウ","アン","いく","ゆく","おこなう"]},{"j":"れい","f":"zero","s":"れ"},{"j":"れいぞうこ","f":"frigo","s":"れ"},{"j":"レコード","f":"enregistrer","s":"れ"},{"j":"レストラン","f":"restaurant","s":"れ"},{"j":"れんしゅう","f":"pratique","s":"れ"},{"j":"ろく","f":"six","s":"ろ"},{"j":"ワイシャツ","f":"chemise","s":"わ"},{"j":"わかい","f":"jeune","s":"わ"},{"j":"わかる","f":"comprendre","s":"わ","ka":["分","ブン","フン","ブ","わける"]},{"j":"わすれる","f":"oublier","s":"わ"},{"j":"わたし","f":"moi, je","s":"わ"},{"j":"わたす","f":"remettre","s":"わ"},{"j":"わたる","f":"traverser","s":"わ"},{"j":"わるい","f":"mauvais","s":"わ"}];
+const KANJIS = [{"k":"日","on":"ニチ、ジツ","kun":"ひ、び、か","f":"jour, soleil, Japan","accepted":["日","ニチ","ジツ","ひ","び","か"]},{"k":"一","on":"イチ","kun":"ひとつ","f":"1","accepted":["一","イチ","ひとつ"]},{"k":"国","on":"コク","kun":"くに","f":"pays","accepted":["国","コク","くに"]},{"k":"人","on":"ジン、ニン","kun":"ひと","f":"personne","accepted":["人","ジン","ニン","ひと"]},{"k":"年","on":"ネン","kun":"とし","f":"année","accepted":["年","ネン","とし"]},{"k":"大","on":"ダイ、タイ","kun":"おおきい","f":"large, gros","accepted":["大","ダイ","タイ","おおきい"]},{"k":"十","on":"ジュウ","kun":"とお、と","f":"10","accepted":["十","ジュウ","とお","と"]},{"k":"二","on":"ニ、ジ","kun":"ふたつ","f":"2","accepted":["二","ニ","ジ","ふたつ"]},{"k":"本","on":"ホン","kun":"もと","f":"livre, cadeau, vrai","accepted":["本","ホン","もと"]},{"k":"中","on":"チュウ","kun":"なか、うち、あたる","f":"au centre, milieu","accepted":["中","チュウ","なか","うち","あたる"]},{"k":"長","on":"チョウ","kun":"ながい、おさ","f":"long, leader, superior, senior","accepted":["長","チョウ","ながい","おさ"]},{"k":"出","on":"シュツ、スイ","kun":"でる、だす、いでる","f":"sortie, sortir, partir","accepted":["出","シュツ","スイ","でる","だす","いでる"]},{"k":"三","on":"サン","kun":"みつ","f":"3","accepted":["三","サン","みつ"]},{"k":"時","on":"ジ","kun":"とき、どき","f":"temps, heure","accepted":["時","ジ","とき","どき"]},{"k":"行","on":"コウ、ギョウ、アン","kun":"いく、ゆく、おこなう","f":"aller, voyager, ligne, suite","accepted":["行","コウ","ギョウ","アン","いく","ゆく","おこなう"]},{"k":"見","on":"ケン","kun":"みる、みせる","f":"voir, espérer, chance, idées, opinion, regarder, visible","accepted":["見","ケン","みる","みせる"]},{"k":"月","on":"ゲツ、ガツ","kun":"つき","f":"mois, lune","accepted":["月","ゲツ","ガツ","つき"]},{"k":"分","on":"ブン、フン、ブ","kun":"わける","f":"comprendre, partie, minute","accepted":["分","ブン","フン","ブ","わける"]},{"k":"後","on":"ゴ、コウ","kun":"のち、うしろ、あと","f":"derrière, après","accepted":["後","ゴ","コウ","のち","うしろ","あと"]},{"k":"前","on":"ゼン","kun":"まえ","f":"devant, avant","accepted":["前","ゼン","まえ"]},{"k":"生","on":"セイ、ショウ","kun":"いきる、うむ、おう、はえる、なま","f":"vie, naissance","accepted":["生","セイ","ショウ","いきる","うむ","おう","はえる","なま"]},{"k":"五","on":"ゴ","kun":"いつつ","f":"5","accepted":["五","ゴ","いつつ"]},{"k":"間","on":"カン、ケン","kun":"あいだ、ま、あい","f":"intervalle, espace","accepted":["間","カン","ケン","あいだ","ま","あい"]},{"k":"上","on":"ジョウ、ショウ、シャン","kun":"うえ、うわ、かみ、あげる、のぼる、たてまつる","f":"au dessus, en haut","accepted":["上","ジョウ","ショウ","シャン","うえ","うわ","かみ","あげる","のぼる","たてまつる"]},{"k":"東","on":"トウ","kun":"ひがし","f":"est","accepted":["東","トウ","ひがし"]},{"k":"四","on":"シ","kun":"よつ、よん","f":"4","accepted":["四","シ","よつ","よん"]},{"k":"今","on":"コン、キン","kun":"いま","f":"maintenant, le présent","accepted":["今","コン","キン","いま"]},{"k":"金","on":"キン、コン、ゴン","kun":"かね、かな、がね","f":"ou","accepted":["金","キン","コン","ゴン","かね","かな","がね"]},{"k":"九","on":"キュウ、ク","kun":"ここのつ","f":"9","accepted":["九","キュウ","ク","ここのつ"]},{"k":"入","on":"ニュウ","kun":"いる、はいる","f":"entrer, insérer","accepted":["入","ニュウ","いる","はいる"]},{"k":"学","on":"ガク","kun":"まなぶ","f":"étudier","accepted":["学","ガク","まなぶ"]},{"k":"高","on":"コウ","kun":"たかい","f":"grand, haut, cher","accepted":["高","コウ","たかい"]},{"k":"円","on":"エン","kun":"まるい","f":"cercle, yen, tour","accepted":["円","エン","まるい"]},{"k":"子","on":"シ、ス、ツ","kun":"こ、ね","f":"enfant","accepted":["子","シ","ス","ツ","こ","ね"]},{"k":"外","on":"ガイ、ゲ","kun":"そと、ほか、はずす、と","f":"dehors","accepted":["外","ガイ","ゲ","そと","ほか","はずす","と"]},{"k":"八","on":"ハチ","kun":"やつ、よう","f":"8","accepted":["八","ハチ","やつ","よう"]},{"k":"六","on":"ロク","kun":"むつ、むい","f":"6","accepted":["六","ロク","むつ","むい"]},{"k":"下","on":"カ、ゲ","kun":"した、しも、もと、さげる、くだる、おろす","f":"donner, inférieur, en bas, en dessous","accepted":["下","カ","ゲ","した","しも","もと","さげる","くだる","おろす"]},{"k":"来","on":"ライ、タイ","kun":"くる、きたる、き、こ","f":"venir, devenir, après","accepted":["来","ライ","タイ","くる","きたる","き","こ"]},{"k":"気","on":"キ、ケ","kun":"いき","f":"esprit, l’air, l’atmosphère, l’humeur","accepted":["気","キ","ケ","いき"]},{"k":"小","on":"ショウ","kun":"ちいさい、こ、お、さ","f":"petit","accepted":["小","ショウ","ちいさい","こ","お","さ"]},{"k":"七","on":"シチ","kun":"ななつ、なの","f":"7","accepted":["七","シチ","ななつ","なの"]},{"k":"山","on":"サン、セン","kun":"やま","f":"montagne","accepted":["山","サン","セン","やま"]},{"k":"話","on":"ワ","kun":"はなす、はなし","f":"parler, dire","accepted":["話","ワ","はなす","はなし"]},{"k":"女","on":"ジョ","kun":"おんな、め","f":"femme","accepted":["女","ジョ","おんな","め"]},{"k":"北","on":"ホク","kun":"きた","f":"nord","accepted":["北","ホク","きた"]},{"k":"午","on":"ゴ","kun":"うま","f":"noon, sign of the horse","accepted":["午","ゴ","うま"]},{"k":"百","on":"ヒャク、ビャク","kun":"もも","f":"100","accepted":["百","ヒャク","ビャク","もも"]},{"k":"書","on":"ショ","kun":"かく","f":"écrire","accepted":["書","ショ","かく"]},{"k":"先","on":"セン","kun":"さき、まず","f":"précédent, devant, avant, futur","accepted":["先","セン","さき","まず"]},{"k":"名","on":"メイ、ミョウ","kun":"な","f":"nom, distingué, réputation","accepted":["名","メイ","ミョウ","な"]},{"k":"川","on":"セン","kun":"かわ","f":"rivière","accepted":["川","セン","かわ"]},{"k":"千","on":"セン","kun":"ち","f":"1000","accepted":["千","セン","ち"]},{"k":"水","on":"スイ","kun":"みず","f":"eau","accepted":["水","スイ","みず"]},{"k":"半","on":"ハン","kun":"なかば","f":"moitié, milieu","accepted":["半","ハン","なかば"]},{"k":"男","on":"ダン、ナン","kun":"おとこ、お","f":"homme","accepted":["男","ダン","ナン","おとこ","お"]},{"k":"西","on":"セイ、サイ","kun":"にし","f":"ouest","accepted":["西","セイ","サイ","にし"]},{"k":"電","on":"デン","kun":"–","f":"électricité","accepted":["電","デン","–"]},{"k":"校","on":"コウ","kun":"–","f":"école, examen","accepted":["校","コウ","–"]},{"k":"語","on":"ゴ","kun":"かたる","f":"mot, langue, langage","accepted":["語","ゴ","かたる"]},{"k":"土","on":"ド、ト","kun":"つち","f":"sol, terre, terrain","accepted":["土","ド","ト","つち"]},{"k":"木","on":"ボク、モク","kun":"き、こ","f":"arbre, bois","accepted":["木","ボク","モク","き","こ"]},{"k":"聞","on":"ブン、モン","kun":"きく","f":"entendre, écouter","accepted":["聞","ブン","モン","きく"]},{"k":"食","on":"ショク、ジキ","kun":"くう、たべる、はむ","f":"manger, nourriture","accepted":["食","ショク","ジキ","くう","たべる","はむ"]},{"k":"車","on":"シャ","kun":"くるま","f":"voiture, roue","accepted":["車","シャ","くるま"]},{"k":"何","on":"カ","kun":"なに、なん","f":"quoi","accepted":["何","カ","なに","なん"]},{"k":"南","on":"ナン、ナ","kun":"みなみ","f":"sud","accepted":["南","ナン","ナ","みなみ"]},{"k":"万","on":"マン、バン","kun":"–","f":"10 000","accepted":["万","マン","バン","–"]},{"k":"毎","on":"マイ","kun":"ごとに","f":"tous","accepted":["毎","マイ","ごとに"]},{"k":"白","on":"ハク、ビャク","kun":"しろい","f":"blanc","accepted":["白","ハク","ビャク","しろい"]},{"k":"天","on":"テン","kun":"あまつ","f":"paradis, ciel, divin","accepted":["天","テン","あまつ"]},{"k":"母","on":"ボ","kun":"はは、かあ","f":"mère","accepted":["母","ボ","はは","かあ"]},{"k":"火","on":"カ","kun":"ひ、び、ほ","f":"feu","accepted":["火","カ","ひ","び","ほ"]},{"k":"右","on":"ウ、ユウ","kun":"みぎ","f":"droite","accepted":["右","ウ","ユウ","みぎ"]},{"k":"読","on":"ドク、トク、トウ","kun":"よむ","f":"lire","accepted":["読","ドク","トク","トウ","よむ"]},{"k":"友","on":"ユウ","kun":"とも","f":"ami","accepted":["友","ユウ","とも"]},{"k":"左","on":"サ、シャ","kun":"ひだり","f":"gauche","accepted":["左","サ","シャ","ひだり"]},{"k":"休","on":"キュウ","kun":"やすむ","f":"se reposer, dormir, prendre un jour off","accepted":["休","キュウ","やすむ"]},{"k":"父","on":"フ","kun":"ちち、とう","f":"père","accepted":["父","フ","ちち","とう"]},{"k":"雨","on":"ウ","kun":"あめ、あま","f":"pluie","accepted":["雨","ウ","あめ","あま"]}];
+
+let questions = [], currentIdx = 0, score = 0, errors = [], answered = false;
+let numQ = 10, mode = 'vocab';
+
+// ── UTILS ──
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function normalize(s) {
+  return s.trim().replace(/\s+/g, '').replace(/[～~〜ー]/g, '').toLowerCase();
+}
+
+function checkAnswer(input, item) {
+  const ni = normalize(input);
+  if (!ni) return false;
+  const primary = normalize(item.j || item.k || '');
+  if (ni === primary) return true;
+  if (primary.split('/').some(p => normalize(p) === ni)) return true;
+  if (item.ka  && item.ka.some(a => normalize(a) === ni)) return true;
+  if (item.accepted && item.accepted.some(a => normalize(a) === ni)) return true;
+  return false;
+}
+
+function show(id) {
+  ['screen-home','screen-quiz','screen-result'].forEach(function(s) {
+    var el = document.getElementById(s);
+    if (s === id) {
+      el.classList.remove('hidden', 'animate-in');
+      void el.offsetWidth;
+      el.classList.add('animate-in');
+    } else {
+      el.classList.add('hidden');
+      el.classList.remove('animate-in');
+    }
+  });
+}
+
+function updatePoolInfo() {
+  const el = document.getElementById('pool-info');
+  if (mode === 'vocab')      el.textContent = '675 mots de vocabulaire';
+  else if (mode === 'kanji') el.textContent = '80 kanjis';
+  else                       el.textContent = '675 mots · 80 kanjis';
+}
+
+function buildPool() {
+  const vocabItems = VOCAB.filter(v => v.j && v.f).map(v => ({ ...v, _type: 'vocab' }));
+  const kanjiItems = KANJIS.filter(k => k.k && k.f).map(k => ({ ...k, _type: 'kanji', j: k.k, s: '漢字' }));
+  let pool;
+  if (mode === 'vocab')      pool = vocabItems;
+  else if (mode === 'kanji') pool = kanjiItems;
+  else                       pool = [...vocabItems, ...kanjiItems];
+  return shuffle(pool).slice(0, numQ);
+}
+
+function startQuiz() {
+  questions = buildPool();
+  currentIdx = 0; score = 0; errors = [];
+  show('screen-quiz');
+  renderQuestion();
+}
+
+function renderQuestion() {
+  const q = questions[currentIdx];
+  answered = false;
+
+  document.getElementById('q-counter').textContent = 'Question ' + (currentIdx + 1) + ' / ' + numQ;
+  document.getElementById('score-chip').textContent = '✓ ' + score;
+  document.getElementById('progress-fill').style.width = ((currentIdx / numQ) * 100) + '%';
+  document.getElementById('section-badge').textContent = q.s || '漢字';
+  document.getElementById('french-word').textContent = q.f;
+
+  const typeBadge = document.getElementById('type-badge');
+  const hintEl    = document.getElementById('kanji-hint');
+
+  if (q._type === 'kanji') {
+    typeBadge.textContent = '漢字';
+    typeBadge.className = 'type-badge kanji';
+    const hints = [];
+    if (q.on && q.on !== '–') hints.push('On-yomi : ' + q.on);
+    if (q.kun && q.kun !== '–') hints.push('Kun-yomi : ' + q.kun);
+    if (hints.length) { hintEl.textContent = hints.join('  ·  '); hintEl.classList.remove('hidden'); }
+    else hintEl.classList.add('hidden');
+    document.getElementById('question-hint').textContent = "Écris le kanji ou l'une de ses lectures";
+  } else {
+    typeBadge.textContent = 'vocab';
+    typeBadge.className = 'type-badge vocab';
+    hintEl.classList.add('hidden');
+    document.getElementById('question-hint').textContent =
+      (q.ka && q.ka.length) ? 'Hiragana, katakana ou kanji acceptés' : 'Écris la traduction en japonais';
+  }
+
+  const inp = document.getElementById('answer-input');
+  inp.value = ''; inp.className = 'answer-input'; inp.disabled = false; inp.focus();
+
+  document.getElementById('feedback-box').classList.add('hidden');
+  document.getElementById('validate-btn').classList.remove('hidden');
+  document.getElementById('validate-btn').disabled = false;
+  document.getElementById('next-btn').classList.add('hidden');
+  document.getElementById('skip-btn').classList.remove('hidden');
+}
+
+function validateAnswer() {
+  if (answered) return;
+  const inp = document.getElementById('answer-input');
+  const val = inp.value.trim();
+  if (!val) { inp.classList.add('shake'); setTimeout(() => inp.classList.remove('shake'), 400); return; }
+
+  answered = true;
+  const q = questions[currentIdx];
+  const ok = checkAnswer(val, q);
+
+  inp.disabled = true;
+  inp.classList.add(ok ? 'correct' : 'wrong');
+
+  const fb = document.getElementById('feedback-box');
+  fb.classList.remove('hidden', 'correct', 'wrong');
+  fb.classList.add(ok ? 'correct' : 'wrong');
+
+  if (ok) {
+    score++;
+    fb.textContent = '✓ Correct !';
+  } else {
+    errors.push(q);
+    const primary = q.j || q.k;
+    let extras = '';
+    if (q.ka && q.ka.length)
+      extras = '<div class="accepted-list">Aussi accepté : ' + q.ka.slice(0,5).join('、') + '</div>';
+    else if (q.accepted && q.accepted.length > 1)
+      extras = '<div class="accepted-list">Lectures : ' + q.accepted.join('、') + '</div>';
+    fb.innerHTML = '✗ Incorrect — La bonne réponse était :<span class="answer-reveal">' + primary + '</span>' + extras;
+  }
+
+  document.getElementById('score-chip').textContent = '✓ ' + score;
+  document.getElementById('validate-btn').classList.add('hidden');
+  document.getElementById('skip-btn').classList.add('hidden');
+  document.getElementById('next-btn').classList.remove('hidden');
+}
+
+function skipQuestion() {
+  if (answered) return;
+  answered = true;
+  const q = questions[currentIdx];
+  errors.push(q);
+  const inp = document.getElementById('answer-input');
+  inp.disabled = true; inp.classList.add('wrong');
+  const fb = document.getElementById('feedback-box');
+  fb.classList.remove('hidden','correct','wrong'); fb.classList.add('wrong');
+  fb.innerHTML = '→ Passé — La réponse était :<span class="answer-reveal">' + (q.j || q.k) + '</span>';
+  document.getElementById('validate-btn').classList.add('hidden');
+  document.getElementById('skip-btn').classList.add('hidden');
+  document.getElementById('next-btn').classList.remove('hidden');
+}
+
+function nextQuestion() {
+  currentIdx++;
+  if (currentIdx >= numQ) showResults();
+  else renderQuestion();
+}
+
+function showResults() {
+  const pct = score / numQ;
+  let emoji, title, subtitle;
+  if (pct === 1)       { emoji='🏆'; title='Parfait !';      subtitle='Score maximum — 素晴らしい！'; }
+  else if (pct >= 0.8) { emoji='⭐'; title='Excellent !';    subtitle='Tu maîtrises bien le vocabulaire.'; }
+  else if (pct >= 0.6) { emoji='📖'; title='Bon travail !'; subtitle='Quelques mots à revoir.'; }
+  else if (pct >= 0.4) { emoji='💪'; title='Continue !';     subtitle='Entraîne-toi encore un peu.'; }
+  else                 { emoji='🌱'; title='À revoir !';     subtitle='Reviens sur le vocabulaire de base.'; }
+
+  document.getElementById('result-kanji').textContent = emoji;
+  document.getElementById('result-title').textContent = title;
+  document.getElementById('result-subtitle').textContent = subtitle;
+  document.getElementById('score-display').textContent = score;
+  document.getElementById('score-denom').textContent = '/ ' + numQ;
+
+  const pctColor = pct >= 0.7 ? '#27ae60' : pct >= 0.4 ? '#c9a84c' : '#c0392b';
+  const bar = document.getElementById('score-bar-fill');
+  bar.style.background = pctColor; bar.style.width = '0%';
+  show('screen-result');
+  setTimeout(() => { bar.style.width = (pct * 100) + '%'; }, 100);
+
+  const sec = document.getElementById('errors-section');
+  if (errors.length === 0) {
+    sec.innerHTML = '<div class="errors-title" style="color:var(--green)">✓ Aucune erreur — parfait !</div>';
+  } else {
+    sec.innerHTML = '<div class="errors-title">Mots à revoir (' + errors.length + ')</div>' +
+      errors.map(e => {
+        const tag = e._type === 'kanji'
+          ? '<span class="error-tag kanji">漢字</span>'
+          : '<span class="error-tag vocab">vocab</span>';
+        return '<div class="error-item">' + tag +
+          '<span class="error-french">' + e.f + '</span>' +
+          '<span class="error-jp">' + (e.j || e.k) + '</span></div>';
+      }).join('');
+  }
+  document.getElementById('progress-fill').style.width = '100%';
+}
+
+// ── EVENT LISTENERS (no inline onclick) ──
+document.addEventListener('DOMContentLoaded', function() {
+  // Count buttons
+  document.querySelectorAll('.count-btn').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      document.querySelectorAll('.count-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      numQ = parseInt(btn.dataset.n);
+    });
+  });
+
+  // Mode buttons
+  document.querySelectorAll('.mode-btn').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      mode = btn.dataset.mode;
+      updatePoolInfo();
+    });
+  });
+
+  document.getElementById('start-btn').addEventListener('click', startQuiz);
+  document.getElementById('validate-btn').addEventListener('click', validateAnswer);
+  document.getElementById('skip-btn').addEventListener('click', skipQuestion);
+  document.getElementById('next-btn').addEventListener('click', nextQuestion);
+  document.getElementById('replay-btn').addEventListener('click', startQuiz);
+  document.getElementById('home-btn').addEventListener('click', function() { show('screen-home'); });
+
+  // Enter key
+  document.addEventListener('keydown', function(e) {
+    if (e.key !== 'Enter') return;
+    if (document.getElementById('screen-quiz').classList.contains('hidden')) return;
+    if (!answered) validateAnswer();
+    else if (!document.getElementById('next-btn').classList.contains('hidden')) nextQuestion();
+  });
+});
+</script>
+</body>
+</html>
